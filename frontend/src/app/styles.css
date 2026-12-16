@@ -1,0 +1,66 @@
+@import '@fontsource-variable/inter/index.css';
+@import 'tailwindcss';
+@theme {
+  --font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-900: #0f172a;
+  --color-blue-50: #eff6ff;
+  --color-blue-200: #bfdbfe;
+  --color-blue-700: #1d4ed8;
+  --color-emerald-700: #047857;
+  --color-red-700: #b91c1c;
+}
+@layer base {
+  body {
+    @apply bg-slate-50 text-sm text-slate-900 antialiased;
+    min-width: 1040px;
+  }
+  button:not(:disabled),
+  select:not(:disabled),
+  input[type='checkbox'],
+  input[type='radio'],
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-blue-700;
+  }
+  h1 {
+    @apply text-[32px] leading-tight font-bold;
+  }
+  h2 {
+    @apply text-[22px] leading-tight font-bold;
+  }
+  h3 {
+    @apply text-lg font-semibold;
+  }
+  a,
+  button {
+    @apply transition-colors;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    @apply size-4 accent-blue-700;
+  }
+  ::selection {
+    @apply bg-blue-200 text-slate-900;
+  }
+}
+@layer components {
+  .link {
+    @apply font-semibold text-blue-700 hover:text-blue-900 hover:underline underline-offset-4;
+  }
+  .wrap {
+    @apply mx-auto w-full max-w-[1200px] px-8;
+  }
+  .error {
+    @apply text-[13px] text-red-700;
+  }
+}
