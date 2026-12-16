@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
@@ -7,9 +6,9 @@ const asset = (name: string) =>
   fileURLToPath(new URL('../../backend/public/assets/' + name, import.meta.url))
 
 test('Администратор управляет видимостью игры и подтверждает удаление', async ({ page }) => {
-  const name = `Проверка каталога ${randomUUID()}`
-  const photo = asset('p101.jpg')
-  const rules = asset('rules-ru.pdf')
+  const name = 'Мачи Коро'
+  const photo = asset('machi-koro.jpg')
+  const rules = asset('machi-koro.pdf')
   const password = page.getByLabel('Пароль')
   const login = page.getByRole('button', { name: 'Войти' })
 
@@ -27,13 +26,13 @@ test('Администратор управляет видимостью игр�
   await page.getByLabel('Название', { exact: true }).fill(name)
   await page.getByRole('combobox', { name: 'Категория' }).selectOption({ label: 'Семейные' })
   await page.getByLabel('Цена, ₽').fill('1490')
-  await page.getByLabel('Производитель').fill('Клуб настолок')
+  await page.getByLabel('Производитель').fill('Hobby World')
   await page.getByLabel('Игроков от').fill('2')
-  await page.getByLabel('Игроков до').fill('4')
+  await page.getByLabel('Игроков до').fill('5')
   await page.getByLabel('Минут от').fill('30')
   await page.getByLabel('Минут до').fill('45')
-  await page.getByLabel('Возраст от').fill('8')
-  await page.getByLabel('Описание').fill('Семейная игра для проверки витрины.')
+  await page.getByLabel('Возраст от').fill('7')
+  await page.getByLabel('Описание').fill('Стройте город и первыми откройте все достопримечательности.')
   await page.getByLabel('Добавить фотографии').setInputFiles(photo)
   await page.getByLabel('Прикрепить файлы').setInputFiles(rules)
   await page.getByLabel('Название файла 1').fill('Правила игры')
@@ -46,8 +45,9 @@ test('Администратор управляет видимостью игр�
   const created = await creation
   expect(created.status()).toBe(201)
   const { id } = await created.json()
-  const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name, exact: true }) })
-  await expect(row).toContainText(id)
+  expect(id).not.toBe('machi-koro')
+  const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: id, exact: true }) })
+  await expect(row).toContainText(name)
   await expect(row).toContainText('Скрыт')
   const publicUrl = '/api/products/' + id
   expect((await page.request.get(publicUrl)).status()).toBe(404)
@@ -91,6 +91,7 @@ test('Администратор управляет видимостью игр�
   expect((await deletion).status()).toBe(204)
   await expect(dialog).toBeHidden()
   await expect(row).toHaveCount(0)
+  expect((await page.request.get('/api/products/machi-koro')).status()).toBe(200)
   await page.getByRole('button', { name: 'Выйти' }).click()
   await expect(page.getByRole('heading', { name: 'Вход администратора' })).toBeVisible()
 })

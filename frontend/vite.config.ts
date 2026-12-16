@@ -19,5 +19,8 @@ export default defineConfig({
       },
     },
   },
-  server: { proxy: { '/api': target, '/assets': target } },
+  server: {
+    host: '127.0.0.1',
+    proxy: { '/api': target, '/assets': target },
+  },
 })

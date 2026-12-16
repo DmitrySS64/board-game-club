@@ -1,0 +1,5 @@
+export { Cover } from './component/Cover'
+export { GameCard } from './component/GameCard'
+export { GameStats } from './component/GameStats'
+export { ProductThumbnail } from './component/ProductThumbnail'
+export { rangeText } from './lib/rangeText'

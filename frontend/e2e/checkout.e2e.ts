@@ -17,7 +17,7 @@ test('Покупатель восстанавливает игру, входит
   })
 
   await test.step('Отмена удаления возвращает количество и итог даже после перезагрузки', async () => {
-    await page.goto('/games/p101')
+    await page.goto('/games/machi-koro')
     await main.getByRole('button', { name: 'В корзину', exact: true }).click()
     await main.getByRole('link', { name: 'В корзине · 1' }).click()
     await main.getByRole('button', { name: /Увеличить количество/ }).click()
@@ -83,7 +83,7 @@ test('Покупатель восстанавливает игру, входит
       city: 'Новосибирск',
       storeId: 'nsk-1',
       paymentMethod: 'sbp',
-      items: [{ productId: 'p101', quantity: 2 }],
+      items: [{ productId: 'machi-koro', quantity: 2 }],
     })
     await expect(main.getByText('Новосибирск, ул. Советская, 18')).toBeVisible()
     await expect(main.getByText('СБП', { exact: true })).toBeVisible()

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { createApp } from '../src/app.ts'
+import type { Product } from '../src/model.ts'
 
 async function openApi(t: TestContext, dataDir = mkdtempSync(join(tmpdir(), 'board-game-club-'))) {
   const app = createApp({ dataDir, adminPassword: 'local-admin-test' })
@@ -39,27 +40,58 @@ async function openApi(t: TestContext, dataDir = mkdtempSync(join(tmpdir(), 'boa
   }
 }
 
-test('Витрина скрывает черновики, поддерживает фильтры и отдаёт файлы с этого же сервера', async t => {
-  const { get, base } = await openApi(t)
+test('Витрина скрывает черновики и поддерживает фильтры', async t => {
+  const { get } = await openApi(t)
+  async function ids(query: string) {
+    const { items }: { items: Product[] } = await get('/products' + query)
+    return items.map(game => game.id)
+  }
   assert.deepEqual(await get('/health'), { ok: true })
   assert.equal((await get('/categories')).items.length, 4)
-  assert.equal((await get('/products')).items.length, 3)
-  assert.equal((await get('/products?category=family&players=5')).items.length, 0)
-  assert.equal((await get('/products?players=4&durationMin=45&durationMax=60')).items.length, 3)
-  assert.equal((await get('/products?language=ru&priceMin=1500&priceMax=3000')).items[0].id, 'p102')
-  assert.equal((await get('/products?players=5&players=1&minAge=12')).items[0].id, 'p103')
-  assert.equal((await get('/products?q=ЛАБИРИНТ&manufacturer=Клуб+настолок')).items[0].id, 'p101')
+  assert.deepEqual(await ids(''), [
+    'carcassonne', 'svintus', 'chronicles-of-crime', 'ticket-to-ride-europe',
+    'machi-koro', 'cosmic-encounter', 'bang',
+  ])
+  assert.deepEqual(await ids('?category=family&players=6'), [])
+  assert.deepEqual(await ids('?players=4&durationMin=45&durationMax=60'), [
+    'chronicles-of-crime', 'ticket-to-ride-europe', 'machi-koro', 'cosmic-encounter',
+  ])
+  assert.deepEqual(await ids('?language=ru&priceMin=1500&priceMax=3000'), ['chronicles-of-crime'])
+  assert.deepEqual(await ids('?players=10&players=1&minAge=12'), ['chronicles-of-crime'])
+  assert.deepEqual(await ids('?q=КАРКАС&manufacturer=Hobby+World'), ['carcassonne'])
   await get('/products?priceMin=2000&priceMax=1500', undefined, 400)
-  await get('/products/p104', undefined, 404)
-  await get('/products/p104/comments', undefined, 404)
+  await get('/products/loonacy', undefined, 404)
+  await get('/products/loonacy/comments', undefined, 404)
   assert.equal((await get('/stores?city=Томск')).items.length, 2)
   assert.equal((await get('/stores?city=Новосибирск')).items.length, 1)
-  const game = await get('/products/p101')
-  assert.equal(game.attachments.length, 3)
-  for (const file of [...game.photos, ...game.attachments]) {
-    const response = await fetch(base + file.url)
-    assert.equal(response.status, 200)
-    assert.ok((await response.arrayBuffer()).byteLength > 0)
+})
+
+test('У всех игр есть локальная галерея и правила в PDF', async t => {
+  const { get, admin, base } = await openApi(t)
+  const { items }: { items: (Product & { imageUrl: string })[] } = await get('/admin/products', await admin())
+  assert.equal(items.length, 8)
+  for (const game of items) {
+    const path = '/assets/' + game.id
+    assert.equal(game.manufacturer, 'Hobby World')
+    assert.equal(game.language, 'ru')
+    assert.equal(game.imageUrl, path + '.jpg')
+    assert.deepEqual(game.photos.map(f => f.url), [path + '.jpg', path + '-2.jpg', path + '-3.jpg'])
+    const pdfs = [path + '.pdf']
+    if (['carcassonne', 'cosmic-encounter'].includes(game.id)) pdfs.push(path + '-2.pdf')
+    assert.deepEqual(game.attachments.map(f => f.url), pdfs)
+    if (game.status === 'published') assert.deepEqual(await get('/products/' + game.id), game)
+    for (const file of [...game.photos, ...game.attachments]) {
+      const response = await fetch(base + file.url)
+      assert.equal(response.status, 200, file.url)
+      const bytes = Buffer.from(await response.arrayBuffer())
+      if (file.url.endsWith('.pdf')) {
+        assert.equal(response.headers.get('content-type'), 'application/pdf', file.url)
+        assert.equal(bytes.toString('ascii', 0, 5), '%PDF-', file.url)
+      } else {
+        assert.equal(response.headers.get('content-type'), 'image/jpeg', file.url)
+        assert.equal(bytes.toString('hex', 0, 3), 'ffd8ff', file.url)
+      }
+    }
   }
 })
 
@@ -73,7 +105,8 @@ test('Токен покупателя, регистрация, коммента�
   assert.ok(!readFileSync(join(dataDir, 'users.json'), 'utf8').includes(credentials.password))
   await send('POST', '/customer/register', 409, details)
   await get('/admin/orders', accessToken, 403)
-  const commentPath = '/products/p101/comments'
+  const commentPath = '/products/carcassonne/comments'
+  assert.deepEqual((await get(commentPath)).items, [])
   await send('POST', commentPath, 401, { text: 'Текст' })
   await send('POST', commentPath, 400, { text: '   ' }, accessToken)
   const comment = await send('POST', commentPath, 201, { text: 'Отличная игра', authorName: 'Иван' }, accessToken)
@@ -94,19 +127,19 @@ test('Администратор управляет видимостью и за
   await send('POST', '/auth/login', 401, { password: 'invalid' })
   const token = await admin()
   const hidden = await get('/admin/products?status=hidden', token)
-  assert.equal(hidden.items[0].id, 'p104')
+  assert.equal(hidden.items[0].id, 'loonacy')
 
   const invalid = new FormData()
   invalid.append('file', new Blob(['текст вместо фото'], { type: 'image/png' }), 'picture.png')
   await send('POST', '/admin/uploads', 400, invalid, token)
   const form = new FormData()
-  const bytes = readFileSync('public/assets/p102.jpg')
+  const bytes = readFileSync('public/assets/loonacy.jpg')
   form.append('file', new Blob([bytes], { type: 'image/jpeg' }), 'game.jpg')
   const { url } = await send('POST', '/admin/uploads', 201, form, token)
   assert.ok(url.startsWith('/assets/uploads/'))
   assert.deepEqual(Buffer.from(await (await fetch(base + url)).arrayBuffer()), bytes)
 
-  const game = { ...hidden.items[0], name: 'Тестовая игра', photos: [{ id: 'm', sortOrder: 1, url }] }
+  const game = { ...hidden.items[0], photos: [{ id: 'm', sortOrder: 1, url }] }
   await send('POST', '/admin/products', 400, { ...game, minPlayers: 12, maxPlayers: 1 }, token)
   await send('POST', '/admin/products', 400, { ...game, priceRub: -100 }, token)
   const created = await send('POST', '/admin/products', 201, game, token)
@@ -128,20 +161,20 @@ test('Заказ проверяет адрес, цены и количество
   })
   const request = {
     requestId: 'test-1', customer: { name: user.name, email: user.email, phone: '' },
-    items: [{ productId: 'p101', quantity: 2, unitPriceRub: 0 }],
+    items: [{ productId: 'machi-koro', quantity: 2, unitPriceRub: 0 }],
     storeId: 'tomsk-1', city: 'Томск', paymentMethod: 'sbp', totalRub: 0, userId: 'invalid',
   }
   await send('POST', '/orders', 400, { ...request, city: 'Новосибирск' })
   await send('POST', '/orders', 400, { ...request, items: [] })
-  await send('POST', '/orders', 400, { ...request, items: [{ productId: 'p101', quantity: 0 }] })
-  await send('POST', '/orders', 409, { ...request, items: [{ productId: 'p104', quantity: 1 }] })
-  await send('POST', '/events', 201, { productId: 'p101', action: 'cart_item_added' })
+  await send('POST', '/orders', 400, { ...request, items: [{ productId: 'machi-koro', quantity: 0 }] })
+  await send('POST', '/orders', 409, { ...request, items: [{ productId: 'loonacy', quantity: 1 }] })
+  await send('POST', '/events', 201, { productId: 'machi-koro', action: 'cart_item_added' })
   const order = await send('POST', '/orders', 201, request, accessToken)
   assert.equal(order.userId, user.id)
   assert.equal(order.totalRub, 2980)
   assert.equal(order.pickupAddress, 'Томск, пр. Ленина, 42')
   await send('POST', '/orders', 409, { ...request, paymentMethod: 'card' }, accessToken)
-  await send('DELETE', '/admin/products/p101', 204, undefined, token)
+  await send('DELETE', '/admin/products/machi-koro', 204, undefined, token)
   assert.deepEqual(await send('POST', '/orders', 200, request, accessToken), order)
   assert.equal((await get('/admin/orders', token)).items.length, 1)
 
@@ -151,19 +184,19 @@ test('Заказ проверяет адрес, цены и количество
   const events = (await restarted.get('/admin/audit', newToken)).items
   assert.equal(events.length, 2)
   assert.equal(events[0].orderId, order.id)
-  assert.equal(events[1].productName, 'Лабиринт под городом')
+  assert.equal(events[1].productName, 'Мачи Коро')
   assert.deepEqual((await restarted.get('/admin/orders', newToken)).items[0], order)
-  await restarted.get('/products/p101', undefined, 404)
+  await restarted.get('/products/machi-koro', undefined, 404)
 })
 
 test('Гостевое оформление без профиля и самовывоза', async t => {
   const { send } = await openApi(t)
   const request = {
     requestId: 'guest-1', customer: { name: 'Анна', email: 'anna@example.com' },
-    items: [{ productId: 'p102', quantity: 1 }],
+    items: [{ productId: 'svintus', quantity: 1 }],
   }
   const order = await send('POST', '/orders', 201, request)
-  assert.equal(order.totalRub, 2290)
+  assert.equal(order.totalRub, 499)
   assert.equal(order.userId, undefined)
   assert.deepEqual(await send('POST', '/orders', 200, request), order)
 })
