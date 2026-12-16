@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { useCartLines, useShop } from '@/entities/shop'
 import { Failure, Loading } from '@/shared/ui'
 import { useRemovedItems } from '../hook/useRemovedItems'
@@ -8,9 +7,8 @@ import { EmptyCart } from './EmptyCart'
 import { RemovedItems } from './RemovedItems'
 
 export function CartPage() {
-  const client = useQueryClient()
   const { user, cart } = useShop()
-  const { lines, totalRub, unavailable, isPending, error } = useCartLines()
+  const { lines, totalRub, unavailable, isPending, error, refetch } = useCartLines()
   const { removed, remove, restore } = useRemovedItems()
   const count = cart.reduce((sum, item) => sum + item.quantity, 0)
 
@@ -23,7 +21,7 @@ export function CartPage() {
       ) : isPending ? (
         <Loading />
       ) : error ? (
-        <Failure error={error} retry={() => client.invalidateQueries({ queryKey: ['products'] })} />
+        <Failure error={error} retry={refetch} />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)_352px] items-start gap-6">
           <CartItems count={count} lines={lines} onRemove={remove} />

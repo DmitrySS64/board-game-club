@@ -1,5 +1,5 @@
 import type { Product } from '@/entities/shop'
-import { api } from '@/shared/api'
+import { createProduct } from '@/entities/shop/api'
 import type { ProductForm } from '../model/ProductForm'
 import { uploadProductFile } from './uploadProductFile'
 
@@ -29,5 +29,5 @@ export async function saveProduct(data: ProductForm, uploaded: WeakMap<File, str
       mimeType: file.type,
     })
   }
-  return api<Product>('/admin/products', { method: 'POST', body: JSON.stringify(draft) })
+  return createProduct(draft)
 }

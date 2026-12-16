@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
-import { shop, type Session } from '@/entities/shop'
-import { api } from '@/shared/api'
+import { shop } from '@/entities/shop'
+import { adminQueries, loginAdmin } from '@/entities/shop/api'
 import { loginSchema } from '../schema/loginSchema'
 
 export function useAdminLogin() {
@@ -19,11 +19,8 @@ export function useAdminLogin() {
 
   const submit = handleSubmit(async (values) => {
     try {
-      const session = await api<Session>('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify(values),
-      })
-      client.removeQueries({ queryKey: ['admin'] })
+      const session = await loginAdmin(values)
+      client.removeQueries({ queryKey: adminQueries.all() })
       shop.setSession(session)
     } catch (error) {
       setError(

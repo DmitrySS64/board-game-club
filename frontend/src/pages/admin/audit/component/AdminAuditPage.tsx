@@ -1,12 +1,12 @@
-import type { AuditEvent } from '@/entities/shop'
+import { useQuery } from '@tanstack/react-query'
+import { adminQueries } from '@/entities/shop/api'
 import { DataTable } from '../../common/component/DataTable'
 import { PageTitle } from '../../common/component/PageTitle'
 import { auditDate, auditTime } from '../../common/const/dateFormats'
-import { useAdminList } from '../../common/hook/useAdminList'
 import { describeAuditEvent } from '../lib/describeAuditEvent'
 
 export function AdminAuditPage() {
-  const query = useAdminList<AuditEvent>('audit')
+  const query = useQuery(adminQueries.audit())
   return (
     <>
       <div className="flex items-center justify-between">

@@ -70,6 +70,16 @@ npm --prefix frontend run dev
 
 При первом запуске со старым каталогом сервер [сохраняет копию исходных файлов](backend/README.md) и заменяет демонстрационные позиции. Новые игры получили свои идентификаторы. Старые позиции в корзине будут помечены как недоступные, история заказов сохранится.
 
+## Где искать запросы фронтенда
+
+Запросы магазина находятся в [entities/shop/api](frontend/src/entities/shop/api). Папки названы по данным, с которыми работают: товары, комментарии, категории, магазины, сессия, заказы, события и админка. В [shared/api](frontend/src/shared/api) лежит общий HTTP-клиент, который передаёт токен и приводит ошибки к общему формату.
+
+- Чтение данных описывается через `queryOptions`. В файле `queries.ts` рядом находятся ключ кэша и функция загрузки. Например, `useQuery(productQueries.detail(id))` загружает карточку игры, а `productQueries.detail(id).queryKey` даёт ключ этой карточки. [Запросы товаров](frontend/src/entities/shop/api/products/queries.ts)
+- Страница каталога управляет параметрами URL и подбирает игры из других категорий при пустой выдаче. Каталог без фильтров использует тот же ключ, что главная и корзина. Параметр сортировки обрабатывается в интерфейсе. [Каталог](frontend/src/pages/catalog/hook/useCatalogResults.ts)
+- Запись данных выполняют именованные функции, например `postComment`, `placeOrder` и `setProductStatus`. Код сценария вызывает их и обновляет нужные записи кэша через те же фабрики. Например, отправка комментария обновляет комментарии только этой игры, а оформление заказа обновляет список заказов и журнал. [Комментарий](frontend/src/pages/game/hook/usePostComment.ts) · [Заказ](frontend/src/pages/checkout/api/usePlaceOrder.ts)
+
+[Руководство FSD](https://fsd.how/docs/guides/tech/with-react-query/) · [Пример React Router и TanStack Query](https://github.com/KevinVandy/react-data-fetching/tree/main/apps/1-csr/1-5-vite-react-router-react-query-query-options)
+
 ## Где искать код фронтенда
 
 **Один компонент — один файл.** Имя файла совпадает с именем компонента. Например, карточка в каталоге находится в [GameCard.tsx](frontend/src/widgets/game/component/GameCard.tsx). Так её можно найти по имени из JSX. В `index.ts` остаются только экспорты.

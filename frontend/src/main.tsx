@@ -1,3 +1,4 @@
+import { adminQueries } from '@/entities/shop/api'
 import { createRoot } from 'react-dom/client'
 import { App } from '@/app/component/App'
 import { queryClient } from '@/app/queryClient'
@@ -9,7 +10,7 @@ import '@/app/styles.css'
 const root = createRoot(document.getElementById('root')!)
 window.addEventListener('club:unauthorized', () => {
   shop.setSession(null)
-  queryClient.removeQueries({ queryKey: ['admin'] })
+  queryClient.removeQueries({ queryKey: adminQueries.all() })
 })
 
 async function start() {

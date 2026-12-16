@@ -1,5 +1,6 @@
-import { api, getToken, setToken } from '@/shared/api'
-import type { Session, User } from '../types'
+import { getToken, setToken } from '@/shared/api'
+import { getSession, logoutSession } from '../api/session/requests'
+import type { Session } from '../types'
 import { shopStore } from './state'
 import { readCart, saveCart } from './cart/cartStorage'
 import { mergeCart } from './cart/mergeCart'
@@ -19,13 +20,13 @@ export function setSession(session: Session | null) {
 export async function restore() {
   const token = getToken()
   if (!token) return
-  const { user } = await api<{ user: User }>('/auth/session')
+  const { user } = await getSession()
   if (getToken() === token) shopStore.setState((s) => ({ ...s, user, cart: readCart(user) }))
 }
 
 export async function logout() {
   try {
-    await api('/auth/logout', { method: 'POST' })
+    await logoutSession()
   } catch {
     /* Выход на этом устройстве возможен и без сети. */
   }

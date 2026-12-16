@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
+import { categoryQueries } from '@/entities/shop/api'
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronDown, LayoutGrid, MapPin, ShoppingCart, Store } from 'lucide-react'
-import { useCategories, useShop } from '@/entities/shop'
+import { useShop } from '@/entities/shop'
 import { Button } from '@/shared/ui'
 import { SearchBar } from './SearchBar'
 import { AccountMenu } from './AccountMenu'
@@ -12,7 +14,7 @@ type ShopHeaderProps = {
 
 export function ShopHeader({ showCities, showStores }: ShopHeaderProps) {
   const { city, cart } = useShop()
-  const { data: categories = [] } = useCategories()
+  const { data: categories = [] } = useQuery(categoryQueries.list())
   const count = cart.reduce((sum, item) => sum + item.quantity, 0)
   const location = useLocation()
 

@@ -2,14 +2,18 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { Product } from '@/entities/shop'
 import { invalidateProducts } from '../../common/lib/invalidateProducts'
-import { updateProduct } from '../lib/updateProduct'
+import { deleteProduct, setProductStatus } from '@/entities/shop/api'
+import type { ProductChange } from '../model/ProductChange'
 
 export function useProductActions() {
   const client = useQueryClient()
   const [selected, setSelected] = useState<Product | null>(null)
 
   const update = useMutation({
-    mutationFn: updateProduct,
+    mutationFn: async (change: ProductChange) => {
+      if (change.action === 'delete') await deleteProduct(change.id)
+      else await setProductStatus(change.id, change.status)
+    },
     onSuccess: async () => {
       setSelected(null)
       await invalidateProducts(client)

@@ -1,4 +1,5 @@
-import { useCategories, useProducts } from '@/entities/shop'
+import { useQuery } from '@tanstack/react-query'
+import { productQueries, categoryQueries } from '@/entities/shop/api'
 import { Failure, Loading } from '@/shared/ui'
 import { useCatalogFilters } from '../hook/useCatalogFilters'
 import { useCatalogResults } from '../hook/useCatalogResults'
@@ -8,10 +9,10 @@ import { CatalogHeader } from './CatalogHeader'
 import { CatalogResults } from './CatalogResults'
 
 export function CatalogPage() {
-  const products = useProducts()
-  const categories = useCategories()
+  const products = useQuery(productQueries.list())
+  const categories = useQuery(categoryQueries.list())
   const filters = useCatalogFilters(products.data ?? [], categories.data ?? [])
-  const { results, alternatives } = useCatalogResults(filters.params, products)
+  const { results, alternatives } = useCatalogResults(filters.params)
   const games = sortGames(results.data ?? [], filters.sort)
 
   if (products.isPending || categories.isPending) return <Loading />

@@ -1,12 +1,13 @@
-import { useCategories, useProducts } from '@/entities/shop'
+import { useQuery } from '@tanstack/react-query'
+import { productQueries, categoryQueries } from '@/entities/shop/api'
 import { Card, Failure, Loading } from '@/shared/ui'
 import { FeaturedGame } from './FeaturedGame'
 import { HomeCategories } from './HomeCategories'
 import { PopularGames } from './PopularGames'
 
 export function HomePage() {
-  const { data: games = [], error, isPending, refetch } = useProducts()
-  const categories = useCategories()
+  const { data: games = [], error, isPending, refetch } = useQuery(productQueries.list())
+  const categories = useQuery(categoryQueries.list())
   const featuredGame = games.find((game) => game.id === 'ticket-to-ride-europe') || games[0]
 
   if (isPending) return <Loading />

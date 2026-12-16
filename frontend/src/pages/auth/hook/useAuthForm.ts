@@ -1,7 +1,8 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { shop, type Session } from '@/entities/shop'
-import { api, ApiError } from '@/shared/api'
+import { shop } from '@/entities/shop'
+import { authenticateCustomer } from '@/entities/shop/api'
+import { ApiError } from '@/shared/api'
 import { authSchema } from '../schema/authSchema'
 
 export function useAuthForm(create: boolean) {
@@ -17,10 +18,7 @@ export function useAuthForm(create: boolean) {
 
   const submit = handleSubmit(async (values) => {
     try {
-      const session = await api<Session>(create ? '/customer/register' : '/customer/login', {
-        method: 'POST',
-        body: JSON.stringify(values),
-      })
+      const session = await authenticateCustomer(values, create)
       shop.setSession(session)
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {

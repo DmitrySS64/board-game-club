@@ -1,5 +1,6 @@
+import { useQuery } from '@tanstack/react-query'
+import { productQueries } from '@/entities/shop/api'
 import { useState } from 'react'
-import { useProducts } from '@/entities/shop'
 import { Badge, Button, Card, Failure, Loading } from '@/shared/ui'
 import { GameCard, GameStats } from '@/widgets/game'
 
@@ -14,7 +15,7 @@ export function ProductsSection() {
       {inCart ? 'В корзине · 1' : 'В корзину'}
     </Button>
   )
-  const { data: games = [], isPending, error, refetch } = useProducts()
+  const { data: games = [], isPending, error, refetch } = useQuery(productQueries.list())
   const game = games[0]
   return (
     <section className="space-y-4" id="data">

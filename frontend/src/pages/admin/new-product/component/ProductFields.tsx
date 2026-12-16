@@ -1,5 +1,6 @@
+import { useQuery } from '@tanstack/react-query'
+import { categoryQueries } from '@/entities/shop/api'
 import { useFormContext } from 'react-hook-form'
-import { useCategories } from '@/entities/shop'
 import { Button, Input, Select, Textarea } from '@/shared/ui'
 import { FormError } from '../../common/component/FormError'
 import type { ProductForm } from '../model/ProductForm'
@@ -12,7 +13,7 @@ export function ProductFields() {
     register,
     formState: { errors },
   } = useFormContext<ProductForm>()
-  const categories = useCategories()
+  const categories = useQuery(categoryQueries.list())
   return (
     <>
       <LabeledField label="Название" error={errors.name?.message}>

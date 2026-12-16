@@ -1,4 +1,6 @@
-import { useShop, useStores } from '@/entities/shop'
+import { useQuery } from '@tanstack/react-query'
+import { storeQueries } from '@/entities/shop/api'
+import { useShop } from '@/entities/shop'
 import { Failure, Loading, Modal } from '@/shared/ui'
 import type { StorePanel } from '../model/StorePanel'
 import { CityList } from './CityList'
@@ -12,7 +14,7 @@ type StoreDialogProps = {
 
 export function StoreDialog({ panel, showCities, onClose }: StoreDialogProps) {
   const { city } = useShop()
-  const { data: stores = [], isPending, error, refetch } = useStores()
+  const { data: stores = [], isPending, error, refetch } = useQuery(storeQueries.list())
   const cities = [...new Set(stores.map((store) => store.address.city))]
   const available = stores.filter((store) => store.address.city === city)
 

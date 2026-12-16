@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import type { Order } from '@/entities/shop'
+import { useQuery } from '@tanstack/react-query'
+import { adminQueries } from '@/entities/shop/api'
 import { DataTable } from '../../common/component/DataTable'
 import { PageTitle } from '../../common/component/PageTitle'
-import { useAdminList } from '../../common/hook/useAdminList'
 import { OrderRow } from './OrderRow'
 
 export function AdminOrdersPage() {
-  const query = useAdminList<Order>('orders')
+  const query = useQuery(adminQueries.orders())
   const [expanded, setExpanded] = useState<string | null>(null)
   return (
     <>

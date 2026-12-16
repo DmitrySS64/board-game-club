@@ -1,20 +1,20 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Product } from '@/entities/shop'
+import { useQuery } from '@tanstack/react-query'
+import { adminQueries } from '@/entities/shop/api'
 import { Button } from '@/shared/ui'
 import { DataTable } from '../../common/component/DataTable'
 import { FormError } from '../../common/component/FormError'
 import { PageTitle } from '../../common/component/PageTitle'
 import { adminNewProductPath } from '../../common/const/adminRoutes'
-import { useAdminList } from '../../common/hook/useAdminList'
 import { useProductActions } from '../hook/useProductActions'
 import { DeleteProductModal } from './DeleteProductModal'
 import { ProductFilters } from './ProductFilters'
 import { ProductRow } from './ProductRow'
 
 export function AdminProductsPage() {
-  const products = useAdminList<Product>('products')
+  const products = useQuery(adminQueries.products())
   const actions = useProductActions()
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')

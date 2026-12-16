@@ -1,9 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
+import { categoryQueries, commentQueries, productQueries } from '@/entities/shop/api'
 import { Link, useParams } from 'react-router-dom'
-import { useCategories } from '@/entities/shop'
 import { ApiError } from '@/shared/api'
 import { Breadcrumbs, Button, Card, Failure, Loading } from '@/shared/ui'
-import { useGame } from '../hook/useGame'
-import { useGameComments } from '../hook/useGameComments'
 import { GameAttachments } from './GameAttachments'
 import { GameComments } from './GameComments'
 import { GameDescription } from './GameDescription'
@@ -11,9 +10,9 @@ import { GameSummary } from './GameSummary'
 
 export function GamePage() {
   const { id = '' } = useParams()
-  const { data: game, isPending, error, refetch } = useGame(id)
-  const categories = useCategories()
-  const comments = useGameComments(id, !!game)
+  const { data: game, isPending, error, refetch } = useQuery(productQueries.detail(id))
+  const categories = useQuery(categoryQueries.list())
+  const comments = useQuery({ ...commentQueries.list(id), enabled: !!game })
 
   if (isPending) return <Loading />
   if (error instanceof ApiError && error.status === 404)

@@ -1,3 +1,4 @@
+import { adminQueries } from '@/entities/shop/api'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { shop } from '@/entities/shop'
@@ -8,7 +9,7 @@ export function useAdminLogout() {
 
   return async function logout() {
     await shop.logout()
-    client.removeQueries({ queryKey: ['admin'] })
+    client.removeQueries({ queryKey: adminQueries.all() })
     navigate('/admin/login', { replace: true })
   }
 }

@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
+import { categoryQueries } from '@/entities/shop/api'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { useCategories, type Product } from '@/entities/shop'
+import { type Product } from '@/entities/shop'
 import { AddToCart } from '@/features/add-to-cart'
 import { money } from '@/shared/lib'
 import { Card, cn } from '@/shared/ui'
@@ -16,7 +18,7 @@ export function GameCard({
   horizontal?: boolean
   action?: ReactNode
 }) {
-  const { data: categories } = useCategories()
+  const { data: categories } = useQuery(categoryQueries.list())
   const category = categories?.find((c) => c.id === game.categoryId)
   const link = '/games/' + game.id
   return (

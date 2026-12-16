@@ -1,16 +1,18 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQueryClient } from '@tanstack/react-query'
-import { shop, useCartLines, useShop, useStores, type Order, type User } from '@/entities/shop'
-import { api, ApiError } from '@/shared/api'
+import { useQuery } from '@tanstack/react-query'
+import { shop, useCartLines, useShop, type Order, type User } from '@/entities/shop'
+import { storeQueries } from '@/entities/shop/api'
+import { ApiError } from '@/shared/api'
+import { usePlaceOrder } from '../api/usePlaceOrder'
 import { checkoutSchema, clearDraft, initialFields, orderRequest } from '../model'
 import { useCheckoutDraft } from './useCheckoutDraft'
 
 export function useCheckoutForm(customer: User | null, onPlaced: (order: Order) => void) {
   const { city, cart: items } = useShop()
   const cart = useCartLines()
-  const stores = useStores()
-  const client = useQueryClient()
+  const stores = useQuery(storeQueries.list())
+  const orderMutation = usePlaceOrder()
   const form = useForm({
     resolver: zodResolver(checkoutSchema),
     mode: 'onTouched',
@@ -20,19 +22,15 @@ export function useCheckoutForm(customer: User | null, onPlaced: (order: Order) 
   const storeId = watch('storeId')
   const store = stores.data?.find((item) => item.id === storeId && item.address.city === city)
   const cityChanged = useCheckoutDraft(customer?.id, city, form)
-  const retryProducts = () => client.invalidateQueries({ queryKey: ['products'] })
+  const retryProducts = cart.refetch
 
   const submit = handleSubmit(async (fields) => {
     if (!store || !items.length || cart.unavailable) return
     try {
-      const order = await api<Order>('/orders', {
-        method: 'POST',
-        body: JSON.stringify(orderRequest(fields, city, items, customer?.id)),
-      })
+      const order = await orderMutation.mutateAsync(orderRequest(fields, city, items, customer?.id))
       clearDraft()
       onPlaced(order)
       shop.clearCart()
-      void client.invalidateQueries({ queryKey: ['admin'] })
       window.scrollTo(0, 0)
     } catch (reason) {
       if (reason instanceof ApiError) {
